@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flutter植物监测APP Android架构表</title>
+    <!-- 引入SheetJS库（用于前端生成Excel） -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        /* 基础样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+        }
+        body {
+            padding: 20px;
+            background-color: #f5f7fa;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        h1 {
+            color: #2d8b4f;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #e8f5e9;
+            padding-bottom: 10px;
+        }
+        /* 下载按钮样式 */
+        .download-btn {
+            background-color: #2d8b4f;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: background-color 0.3s;
+        }
+        .download-btn:hover {
+            background-color: #236b3c;
+        }
+        /* 表格样式 */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 12px 15px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background-color: #e8f5e9;
+            color: #2d8b4f;
+            font-weight: 600;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        /* 响应式表格（小屏幕横向滚动） */
+        .table-wrapper {
+            overflow-x: auto;
+            margin-top: 10px;
+        }
+        /* 单元格内容换行优化 */
+        td {
+            word-break: break-all;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        th {
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Flutter植物生长监测APP（Android）系统架构表</h1>
+
+    <!-- 下载Excel按钮 -->
+    <button class="download-btn" onclick="exportToExcel()">📥 下载架构表（Excel格式）</button>
+
+    <!-- 表格容器（支持小屏幕横向滚动） -->
+    <div class="table-wrapper">
+        <table id="architectureTable">
+            <thead>
+            <tr>
+                <th>架构层级</th>
+                <th>核心职责</th>
+                <th>技术实现方案</th>
+                <th>关键组件/模块</th>
+                <th>上下层交互关系</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td><strong>1. 硬件交互层</strong><br>（Android原生层）</td>
+                <td>1. 与传感器/控制设备的底层通信<br>2. 数据加密传输（AES-128）<br>3. 设备连接稳定性保障</td>
+                <td>1. MQTT：基于Eclipse Paho客户端<br>2. 蓝牙/BLE：Android Bluetooth API<br>3. 加密：原生AES工具类<br>4. 断线重连：定时重试+心跳检测机制</td>
+                <td>1. MQTT原生客户端（长连接管理）<br>2. BLE设备配置模块（传感器校准）<br>3. AES加密器（payload加解密）<br>4. USB/串口通信工具（硬件调试）</td>
+                <td>向上：通过MethodChannel/EventChannel向核心服务层暴露通信接口<br>向下：直接对接硬件网关/传感器硬件</td>
+            </tr>
+            <tr>
+                <td><strong>2. 核心服务层</strong><br>（Flutter-原生桥接层）</td>
+                <td>1. 封装底层原生能力<br>2. 提供Flutter可调用的标准化接口<br>3. 跨层数据格式转换</td>
+                <td>1. Flutter MethodChannel（低频指令：控制命令）<br>2. Flutter EventChannel（高频数据：传感器实时数据）<br>3. 接口抽象化设计（面向接口编程）</td>
+                <td>1. MQTT通信服务（Flutter封装）<br>2. AR服务（AR Core原生View桥接）<br>3. 语音服务（百度语音SDK封装）<br>4. 传感器状态管理服务</td>
+                <td>向上：向数据处理层/业务逻辑层提供“通信/AR/语音”标准化API<br>向下：调用硬件交互层的原生能力，处理跨层数据转换</td>
+            </tr>
+            <tr>
+                <td><strong>3. 数据处理层</strong><br>（Flutter层）</td>
+                <td>1. 传感器数据清洗与标准化<br>2. AI病害识别（ResNet-50模型推理）<br>3. 环境数据统计分析</td>
+                <td>1. 数据处理：Dart原生代码（3σ异常值过滤、滑动平均）<br>2. AI推理：TensorFlow Lite Flutter插件<br>3. 图像预处理：Dart图像库（image包）</td>
+                <td>1. 数据解析器（格式标准化）<br>2. ResNet-50推理引擎（TFLite封装）<br>3. 统计分析器（趋势计算、阈值判断）<br>4. 图像预处理模块（224x224缩放、归一化）</td>
+                <td>向上：向业务逻辑层输出“清洗后数据/AI识别结果/统计结论”<br>向下：从核心服务层获取原始传感器数据/拍摄图像</td>
+            </tr>
+            <tr>
+                <td><strong>4. 业务逻辑层</strong><br>（Flutter层）</td>
+                <td>1. 核心业务流程实现<br>2. 全局状态管理<br>3. 预警规则与控制逻辑执行<br>4. 设备管理</td>
+                <td>1. 状态管理：Provider + ChangeNotifier<br>2. 业务流程：Dart业务类（单一职责）<br>3. 权限控制：基于设备ID的指令验证</td>
+                <td>1. 设备管理模块（CRUD、分组）<br>2. 监测逻辑模块（实时更新、历史查询）<br>3. 控制逻辑模块（指令生成、重试）<br>4. 预警逻辑模块（多级预警、推送）<br>5. 核心状态类（DeviceState/EnvironmentState）</td>
+                <td>向上：向UI展示层提供“可观测状态/业务操作接口”<br>向下：调用数据处理层的分析结果，触发核心服务层的指令执行</td>
+            </tr>
+            <tr>
+                <td><strong>5. UI展示层</strong><br>（Flutter层）</td>
+                <td>1. 用户交互界面实现<br>2. 数据可视化展示<br>3. 多设备屏幕适配<br>4. 操作反馈提示</td>
+                <td>1. UI框架：Flutter Material组件库<br>2. 图表：flutter_echarts插件<br>3. 适配：MediaQuery + LayoutBuilder<br>4. 交互：GestureDetector + StatefulWidget</td>
+                <td>1. 基础组件（StatusCard/TrendChart/ControlButton）<br>2. 页面组件（监测首页/控制页/诊断页/历史数据页）<br>3. 业务组件（DiseaseDetectorWidget/ARControlView）<br>4. 提示组件（Toast/SnackBar/加载动画）</td>
+                <td>向上：面向用户提供交互入口<br>向下：订阅业务逻辑层的状态变化，触发UI重绘</td>
+            </tr>
+            <tr>
+                <td><strong>6. 本地存储层</strong><br>（跨层）</td>
+                <td>1. 数据持久化（设备配置、历史数据）<br>2. 离线缓存（模型、图片、报表）<br>3. 轻量配置存储</td>
+                <td>1. 数据库：Hive（NoSQL，高频数据写入）<br>2. 轻量存储：SharedPreferences（用户设置）<br>3. 文件存储：Dart IO（图片/Excel报表）</td>
+                <td>1. Hive数据库（设备表、历史数据表）<br>2. 缓存管理器（模型文件/识别图片缓存）<br>3. 配置存储（登录状态、通信参数）<br>4. 报表导出工具（Excel生成）</td>
+                <td>向上：为业务逻辑层提供“数据读写接口”<br>向下：基于Android文件系统/数据库引擎实现存储</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Excel导出逻辑 -->
+<script>
+    // 导出表格到Excel
+    function exportToExcel() {
+        // 1. 获取表格DOM元素
+        const table = document.getElementById('architectureTable');
+
+        // 2. 使用SheetJS将表格转换为工作簿
+        const workbook = XLSX.utils.table_to_book(table, {
+            sheet: "Android架构表",  // Excel工作表名称
+            header: ["架构层级", "核心职责", "技术实现方案", "关键组件/模块", "上下层交互关系"]
+        });
+
+        // 3. 生成Excel文件并下载
+        XLSX.writeFile(
+            workbook,
+            "Flutter植物监测APP_Android系统架构表.xlsx",  // 下载文件名
+            { bookType: "xlsx", type: "array" }  // 文件类型
+        );
+
+        // 提示下载成功
+        alert("Excel文件已开始下载！");
+    }
+</script>
+</body>
+</html>
